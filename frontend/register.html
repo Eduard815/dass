@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>AuthX - Register</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background: #f4f4f4;
+        }
+
+        .box {
+            background: white;
+            padding: 25px;
+            max-width: 450px;
+            border: 1px solid #ddd;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 12px;
+            box-sizing: border-box;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        .message {
+            margin-top: 10px;
+            padding: 10px;
+            display: none;
+        }
+
+        .success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+        }
+
+        .danger {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+<div class="box">
+    <h1>AuthX Register</h1>
+
+    <form id="registerForm">
+        <label>Email</label>
+        <input type="email" id="email" placeholder="student@test.com" required>
+
+        <label>Password</label>
+        <input type="password" id="password" placeholder="123" required>
+
+        <label>Role</label>
+        <select id="role">
+            <option value="ANALYST">ANALYST</option>
+            <option value="MANAGER">MANAGER</option>
+        </select>
+
+        <button type="submit">Create account</button>
+    </form>
+
+    <p>Ai deja cont? <a href="/login">Login</a></p>
+
+    <div id="message" class="message"></div>
+</div>
+
+<script>
+function showMessage(text, type) {
+    const message = document.getElementById("message");
+
+    message.textContent = text;
+    message.className = "message " + type;
+    message.style.display = "block";
+}
+
+document.getElementById("registerForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const response = await fetch("/api/register", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            email: document.getElementById("email").value,
+            password: document.getElementById("password").value,
+            role: document.getElementById("role").value
+        })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        showMessage(data.error || "Registration failed.", "danger");
+        return;
+    }
+
+    showMessage("Account created successfully. Redirecting to login...", "success");
+
+    setTimeout(function() {
+        window.location.href = "/login";
+    }, 800);
+});
+</script>
+</body>
+</html>

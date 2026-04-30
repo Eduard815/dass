@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>AuthX - Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background: #f4f4f4;
+        }
+
+        .box {
+            background: white;
+            padding: 25px;
+            max-width: 1000px;
+            border: 1px solid #ddd;
+            margin-bottom: 20px;
+        }
+
+        input, textarea, select, button {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 12px;
+            box-sizing: border-box;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        .small-button {
+            width: auto;
+            padding: 7px 10px;
+            margin-right: 5px;
+            margin-bottom: 5px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 8px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+
+        .danger {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+
+        .ticket-card {
+            background: #fafafa;
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin-top: 10px;
+        }
+
+        .muted {
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+
+<div class="box">
+    <h1>AuthX Dashboard</h1>
+
+    <p id="me">Loading user...</p>
+
+    <button onclick="logout()">Logout</button>
+</div>
+
+<div class="box">
+    <h2>Create Ticket</h2>
+
+    <form id="ticketForm">
+        <label>Title</label>
+        <input type="text" id="title" placeholder="VPN issue" required>
+
+        <label>Description</label>
+        <textarea id="description" placeholder="Cannot connect to VPN" required></textarea>
+
+        <label>Severity</label>
+        <select id="severity">
+            <option value="LOW">LOW</option>
+            <option value="MED">MED</option>
+            <option value="HIGH">HIGH</option>
+        </select>
+
+        <label>Status</label>
+        <select id="status">
+            <option value="OPEN">OPEN</option>
+            <option value="IN_PROGRESS">IN_PROGRESS</option>
+            <option value="RESOLVED">RESOLVED</option>
+        </select>
+
+        <button type="submit">Create Ticket</button>
+    </form>
+</div>
+
+<div class="box">
+    <h2>Search Tickets</h2>
+
+    <input type="text" id="search" placeholder="Search by ID, title, description, status, severity or owner email">
+    <button onclick="searchTickets()">Search</button>
+    <button onclick="loadTickets()">Load All Tickets</button>
+</div>
+
+<div class="box">
+    <h2>Tickets</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Owner</th>
+                <th>Title</th>
+                <th>Description</th>
+                <th>Severity</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="tickets"></tbody>
+    </table>
+</div>
+
+<div class="box">
+    <h2>Selected Ticket</h2>
+    <div id="selectedTicket">
+        <p class="muted">No ticket selected. Click View next to a ticket.</p>
+    </div>
+</div>
+
+<script>
+const token = localStorage.getItem("authx_token");
+
+if (!token) {
+    window.location.href = "/login";
+}
+
+function authHeaders() {
+    return {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token
+    };
+}
+
+function showSelectedTicket(ticket) {
+    const selectedTicket = document.getElementById("selectedTicket");
+
+    selectedTicket.innerHTML = `
+        <div class="ticket-card">
+            <p><b>ID:</b> ${ticket.id}</p>
+            <p><b>Owner:</b> ${ticket.owner_email}</p>
+            <p><b>Owner ID:</b> ${ticket.owner_id}</p>
+            <p><b>Title:</b> ${ticket.title}</p>
+            <p><b>Description:</b> ${ticket.description}</p>
+            <p><b>Severity:</b> ${ticket.severity}</p>
+            <p><b>Status:</b> ${ticket.status}</p>
+            <p><b>Created at:</b> ${ticket.created_at}</p>
+            <p><b>Updated at:</b> ${ticket.updated_at}</p>
+        </div>
+    `;
+}
+
+function showSelectedError(message) {
+    document.getElementById("selectedTicket").innerHTML = `
+        <div class="danger">
+            <b>Error:</b> ${message}
+        </div>
+    `;
+}
+
+async function loadMe() {
+    const response = await fetch("/api/me", {
+        method: "GET",
+        headers: authHeaders()
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        localStorage.removeItem("authx_token");
+        window.location.href = "/login";
+        return;
+    }
+
+    document.getElementById("me").textContent =
+        `Logged in as: ${data.email} | Role: ${data.role} | User ID: ${data.id}`;
+}
+
+async function loadTickets() {
+    const response = await fetch("/api/tickets", {
+        method: "GET",
+        headers: authHeaders()
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+        renderTickets(data);
+    } else {
+        showSelectedError(data.error || "Tickets could not be loaded.");
+    }
+}
+
+function renderTickets(tickets) {
+    const tbody = document.getElementById("tickets");
+    tbody.innerHTML = "";
+
+    if (!Array.isArray(tickets) || tickets.length === 0) {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+            <td colspan="7">No tickets found.</td>
+        `;
+        tbody.appendChild(row);
+        return;
+    }
+
+    tickets.forEach(function(ticket) {
+        const row = document.createElement("tr");
+
+        row.innerHTML = `
+            <td>${ticket.id}</td>
+            <td>${ticket.owner_email}</td>
+            <td>${ticket.title}</td>
+            <td>${ticket.description}</td>
+            <td>${ticket.severity}</td>
+            <td>${ticket.status}</td>
+            <td>
+                <button class="small-button" onclick="viewTicket(${ticket.id})">View</button>
+                <button class="small-button" onclick="deleteTicket(${ticket.id})">Delete</button>
+            </td>
+        `;
+
+        tbody.appendChild(row);
+    });
+}
+
+document.getElementById("ticketForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const response = await fetch("/api/tickets", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({
+            title: document.getElementById("title").value,
+            description: document.getElementById("description").value,
+            severity: document.getElementById("severity").value,
+            status: document.getElementById("status").value
+        })
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+        document.getElementById("ticketForm").reset();
+        await loadTickets();
+
+        document.getElementById("selectedTicket").innerHTML = `
+            <div class="success">
+                Ticket created successfully.
+            </div>
+        `;
+    } else {
+        showSelectedError(data.error || "Ticket could not be created.");
+    }
+});
+
+async function viewTicket(id) {
+    const response = await fetch(`/api/tickets/${id}`, {
+        method: "GET",
+        headers: authHeaders()
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        showSelectedError(data.error || "Ticket could not be loaded.");
+        return;
+    }
+
+    showSelectedTicket(data);
+}
+
+async function deleteTicket(id) {
+    const confirmed = confirm(`Sigur vrei sa stergi ticketul cu ID ${id}?`);
+
+    if (!confirmed) {
+        return;
+    }
+
+    const response = await fetch(`/api/tickets/${id}`, {
+        method: "DELETE",
+        headers: authHeaders()
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+        document.getElementById("selectedTicket").innerHTML = `
+            <div class="success">
+                Ticketul cu ID ${id} a fost sters.
+            </div>
+        `;
+
+        await loadTickets();
+    } else {
+        showSelectedError(data.error || "Ticket could not be deleted.");
+    }
+}
+
+async function searchTickets() {
+    const q = document.getElementById("search").value.trim();
+
+    if (q === "") {
+        await loadTickets();
+        return;
+    }
+
+    const response = await fetch(`/api/tickets/search?q=${encodeURIComponent(q)}`, {
+        method: "GET",
+        headers: authHeaders()
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+        renderTickets(data);
+
+        if (Array.isArray(data) && data.length === 1) {
+            showSelectedTicket(data[0]);
+        } else if (Array.isArray(data) && data.length === 0) {
+            document.getElementById("selectedTicket").innerHTML = `
+                <p class="muted">Search completed. No ticket matched query: <b>${q}</b></p>
+            `;
+        } else {
+            document.getElementById("selectedTicket").innerHTML = `
+                <p class="muted">Search completed. ${data.length} tickets found.</p>
+            `;
+        }
+    } else {
+        showSelectedError(data.error || "Search failed.");
+    }
+}
+
+async function logout() {
+    await fetch("/api/logout", {
+        method: "POST",
+        headers: authHeaders()
+    });
+
+    localStorage.removeItem("authx_token");
+    window.location.href = "/login";
+}
+
+loadMe();
+loadTickets();
+</script>
+</body>
+</html>
