@@ -17,7 +17,7 @@
             border: 1px solid #ddd;
         }
 
-        input, select, button {
+        input, button {
             width: 100%;
             padding: 10px;
             margin-bottom: 12px;
@@ -43,6 +43,14 @@
             background: #f8d7da;
             border: 1px solid #f5c6cb;
         }
+
+        .hint {
+            color: #555;
+            font-size: 14px;
+            margin-top: -4px;
+            margin-bottom: 14px;
+            line-height: 1.4;
+        }
     </style>
 </head>
 <body>
@@ -54,14 +62,15 @@
         <input type="email" id="email" placeholder="student@test.com" required>
 
         <label>Password</label>
-        <input type="password" id="password" placeholder="123" required>
+        <!-- Modificare pe fixed: parola nu mai are valoare sau exemplu slab implicit -->
+        <input type="password" id="password" placeholder="" autocomplete="new-password" required>
 
-        <label>Role</label>
-        <select id="role">
-            <option value="ANALYST">ANALYST</option>
-            <option value="MANAGER">MANAGER</option>
-        </select>
+        <!-- Modificare pe fixed: afisam politica parolei in frontend -->
+        <p class="hint">
+            Password must have at least 10 characters, one lowercase letter, one uppercase letter, one number and one special character.
+        </p>
 
+        <!-- Modificare pe fixed: rolul nu mai poate fi ales din frontend; conturile noi sunt ANALYST implicit -->
         <button type="submit">Create account</button>
     </form>
 
@@ -87,10 +96,10 @@ document.getElementById("registerForm").addEventListener("submit", async functio
         headers: {
             "Content-Type": "application/json"
         },
+        // Modificare pe fixed: trimitem doar email si parola, nu si rol
         body: JSON.stringify({
             email: document.getElementById("email").value,
-            password: document.getElementById("password").value,
-            role: document.getElementById("role").value
+            password: document.getElementById("password").value
         })
     });
 

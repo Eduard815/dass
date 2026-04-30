@@ -54,7 +54,7 @@
         <input type="email" id="email" placeholder="student@test.com" required>
 
         <label>Password</label>
-        <input type="password" id="password" placeholder="123" required>
+        <input type="password" id="password" placeholder="Password" required>
 
         <button type="submit">Login</button>
     </form>
@@ -91,6 +91,7 @@ document.getElementById("loginForm").addEventListener("submit", async function(e
     const data = await response.json();
 
     if (!response.ok) {
+        // Modificare pe fixed: backendul intoarce acelasi mesaj pentru user/parola gresita
         showMessage(data.error || "Login failed.", "danger");
         return;
     }

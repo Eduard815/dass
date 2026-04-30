@@ -118,7 +118,7 @@
 
     <input type="text" id="search" placeholder="Search by ID, title, description, status, severity or owner email">
     <button onclick="searchTickets()">Search</button>
-    <button onclick="loadTickets()">Load All Tickets</button>
+    <button onclick="loadTickets()">Load Tickets</button>
 </div>
 
 <div class="box">
@@ -161,20 +161,30 @@ function authHeaders() {
     };
 }
 
+// Modificare pe fixed: escapam textul afisat pentru a reduce riscul de XSS in frontend
+function escapeHtml(value) {
+    return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+}
+
 function showSelectedTicket(ticket) {
     const selectedTicket = document.getElementById("selectedTicket");
 
     selectedTicket.innerHTML = `
         <div class="ticket-card">
-            <p><b>ID:</b> ${ticket.id}</p>
-            <p><b>Owner:</b> ${ticket.owner_email}</p>
-            <p><b>Owner ID:</b> ${ticket.owner_id}</p>
-            <p><b>Title:</b> ${ticket.title}</p>
-            <p><b>Description:</b> ${ticket.description}</p>
-            <p><b>Severity:</b> ${ticket.severity}</p>
-            <p><b>Status:</b> ${ticket.status}</p>
-            <p><b>Created at:</b> ${ticket.created_at}</p>
-            <p><b>Updated at:</b> ${ticket.updated_at}</p>
+            <p><b>ID:</b> ${escapeHtml(ticket.id)}</p>
+            <p><b>Owner:</b> ${escapeHtml(ticket.owner_email)}</p>
+            <p><b>Owner ID:</b> ${escapeHtml(ticket.owner_id)}</p>
+            <p><b>Title:</b> ${escapeHtml(ticket.title)}</p>
+            <p><b>Description:</b> ${escapeHtml(ticket.description)}</p>
+            <p><b>Severity:</b> ${escapeHtml(ticket.severity)}</p>
+            <p><b>Status:</b> ${escapeHtml(ticket.status)}</p>
+            <p><b>Created at:</b> ${escapeHtml(ticket.created_at)}</p>
+            <p><b>Updated at:</b> ${escapeHtml(ticket.updated_at)}</p>
         </div>
     `;
 }
@@ -182,7 +192,7 @@ function showSelectedTicket(ticket) {
 function showSelectedError(message) {
     document.getElementById("selectedTicket").innerHTML = `
         <div class="danger">
-            <b>Error:</b> ${message}
+            <b>Error:</b> ${escapeHtml(message)}
         </div>
     `;
 }
@@ -237,15 +247,15 @@ function renderTickets(tickets) {
         const row = document.createElement("tr");
 
         row.innerHTML = `
-            <td>${ticket.id}</td>
-            <td>${ticket.owner_email}</td>
-            <td>${ticket.title}</td>
-            <td>${ticket.description}</td>
-            <td>${ticket.severity}</td>
-            <td>${ticket.status}</td>
+            <td>${escapeHtml(ticket.id)}</td>
+            <td>${escapeHtml(ticket.owner_email)}</td>
+            <td>${escapeHtml(ticket.title)}</td>
+            <td>${escapeHtml(ticket.description)}</td>
+            <td>${escapeHtml(ticket.severity)}</td>
+            <td>${escapeHtml(ticket.status)}</td>
             <td>
-                <button class="small-button" onclick="viewTicket(${ticket.id})">View</button>
-                <button class="small-button" onclick="deleteTicket(${ticket.id})">Delete</button>
+                <button class="small-button" onclick="viewTicket(${Number(ticket.id)})">View</button>
+                <button class="small-button" onclick="deleteTicket(${Number(ticket.id)})">Delete</button>
             </td>
         `;
 
@@ -316,7 +326,7 @@ async function deleteTicket(id) {
     if (response.ok) {
         document.getElementById("selectedTicket").innerHTML = `
             <div class="success">
-                Ticketul cu ID ${id} a fost sters.
+                Ticketul cu ID ${escapeHtml(id)} a fost sters.
             </div>
         `;
 
@@ -348,11 +358,11 @@ async function searchTickets() {
             showSelectedTicket(data[0]);
         } else if (Array.isArray(data) && data.length === 0) {
             document.getElementById("selectedTicket").innerHTML = `
-                <p class="muted">Search completed. No ticket matched query: <b>${q}</b></p>
+                <p class="muted">Search completed. No ticket matched query: <b>${escapeHtml(q)}</b></p>
             `;
         } else {
             document.getElementById("selectedTicket").innerHTML = `
-                <p class="muted">Search completed. ${data.length} tickets found.</p>
+                <p class="muted">Search completed. ${escapeHtml(data.length)} tickets found.</p>
             `;
         }
     } else {

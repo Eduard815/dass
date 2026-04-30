@@ -27,6 +27,7 @@ while IFS= read -r USERNAME || [ -n "$USERNAME" ]; do
     COUNT=$((COUNT + 1))
 
     if [ "$COUNT" -gt "$MAX_ATTEMPTS" ]; then
+    	echo "[-] User not found in first $MAX_ATTEMPTS attempts."
         break
     fi
 

@@ -6,8 +6,8 @@
 
 BASE_URL="http://127.0.0.1:5000"
 
-EMAIL="aarika@test.com"
-PASSWORD="12345"
+EMAIL="aaron@test.com"
+PASSWORD="aaaaaaaaaaA1!"
 
 echo "[*] Attack 4.5 - JWT Reuse After Logout"
 
